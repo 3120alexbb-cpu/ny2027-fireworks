@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070b1a" />
+    <meta
+      name="description"
+      content="一封送给好朋友的 2027 跨年专属烟花信：点开拆信，看夜空用烟花写出你的名字。"
+    />
+    <meta property="og:title" content="✨ 2027 跨年烟花信 · 致特别的你" />
+    <meta
+      property="og:description"
+      content="轻触拆信，为你点亮 2027 第一场专属烟花。"
+    />
+    <meta property="og:type" content="website" />
+    <title>2027 跨年烟花信</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body data-theme="gold" data-stage="sealed">
+    <canvas
+      id="skyCanvas"
+      class="sky-canvas"
+      aria-label="2027 跨年夜空与烟花动画画布"
+    ></canvas>
+
+    <div class="ambient-glow" aria-hidden="true"></div>
+
+    <header class="top-bar">
+      <div class="countdown-pill" id="countdownPill" aria-live="off">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span class="pill-label" id="countdownLabel">距离 2027</span>
+        <span class="pill-time" id="countdownTime">00:00:00</span>
+      </div>
+
+      <div class="utility-controls">
+        <button
+          type="button"
+          class="icon-btn"
+          id="demoBtn"
+          title="模拟最后 10 秒跨年倒计时"
+          aria-label="模拟 10 秒跨年倒计时"
+        >
+          <span aria-hidden="true">10s</span>
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          id="soundBtn"
+          aria-label="关闭音效"
+          title="开关音效"
+        >
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          id="motionBtn"
+          aria-label="暂停烟花动画"
+          title="暂停或继续动画"
+        >
+          <span id="motionIcon" aria-hidden="true">⏸</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="envelope-view" id="envelopeView" aria-labelledby="envelopeHeading">
+        <div class="envelope-card">
+          <div class="envelope-top-ribbon">
+            <span>2026</span>
+            <span class="ribbon-arrow" aria-hidden="true">→</span>
+            <span>2027</span>
+          </div>
+
+          <p class="envelope-kicker">跨年专属来信</p>
+          <h1 class="envelope-heading" id="envelopeHeading">
+            致 <span id="envelopeTo">亲爱的朋友</span>
+          </h1>
+          <p class="envelope-from">
+            来自 <span id="envelopeFrom">你的好朋友</span> 的一束零点烟花
+          </p>
+
+          <div class="envelope-seal-wrap">
+            <button type="button" class="wax-seal-btn" id="openBtn">
+              <span class="seal-ring" aria-hidden="true"></span>
+              <span class="seal-year">2027</span>
+              <span class="seal-cta">轻触拆信 · 点燃烟花</span>
+            </button>
+          </div>
+
+          <p class="envelope-hint">建议开启声音 · 点击夜空任意位置也能放烟花</p>
+        </div>
+      </section>
+
+      <section
+        class="celebration-view"
+        id="celebrationView"
+        aria-live="polite"
+        hidden
+      >
+        <div class="hero-banner" id="heroBanner">
+          <p class="hero-sub" id="heroSub">为你点亮的 2027 夜空</p>
+          <h2 class="hero-title" id="heroTitle">新年快乐</h2>
+        </div>
+
+        <article class="letter-card" id="letterCard" aria-labelledby="letterTitle">
+          <div class="letter-header">
+            <span class="letter-badge">TO · <span id="letterTo">亲爱的朋友</span></span>
+            <button
+              type="button"
+              class="letter-minimize-btn"
+              id="hideLetterBtn"
+              aria-label="收起祝福信，专心看烟花"
+            >
+              收起
+            </button>
+          </div>
+          <h2 class="letter-title" id="letterTitle">2027，愿烟花与好运都奔向你</h2>
+          <p class="letter-body" id="letterBody"></p>
+          <footer class="letter-footer">
+            <span class="letter-date">2026.12.31 → 2027.01.01</span>
+            <span class="letter-sign">—— <span id="letterFrom">你的好朋友</span></span>
+          </footer>
+        </article>
+      </section>
+    </main>
+
+    <nav class="action-dock" id="actionDock" aria-label="互动操作栏" hidden>
+      <button type="button" class="dock-btn dock-btn-primary" id="fireNameBtn">
+        <span aria-hidden="true">✨</span>
+        <span>再放名字烟花</span>
+      </button>
+      <button type="button" class="dock-btn" id="toggleLetterBtn">
+        <span aria-hidden="true">💌</span>
+        <span id="toggleLetterLabel">收起信纸</span>
+      </button>
+      <button
+        type="button"
+        class="dock-btn"
+        id="customizeBtn"
+        command="show-modal"
+        commandfor="customizerDialog"
+      >
+        <span aria-hidden="true">🎁</span>
+        <span>定制 / 回赠</span>
+      </button>
+    </nav>
+
+    <dialog
+      id="customizerDialog"
+      class="customizer-dialog"
+      closedby="any"
+      aria-labelledby="customizerTitle"
+    >
+      <div class="dialog-sheet">
+        <div class="dialog-header">
+          <h1 class="dialog-title" id="customizerTitle">定制专属跨年烟花链接</h1>
+          <form method="dialog">
+            <button
+              type="submit"
+              class="dialog-close-btn"
+              value="close"
+              aria-label="关闭定制窗口"
+            >
+              ✕
+            </button>
+          </form>
+        </div>
+
+        <p class="dialog-subtitle">
+          填好名字和祝福，复制链接直接发微信或朋友圈，朋友点开就能看到专属烟花。
+        </p>
+
+        <form class="customizer-form" id="customizerForm">
+          <label class="field">
+            <span class="field-label">送给谁（会用烟花写在夜空）</span>
+            <input
+              type="text"
+              id="inputTo"
+              name="to"
+              maxlength="24"
+              placeholder="例如：阿明 / 小鹿 / 最好的你"
+              autofocus
+            />
+          </label>
+
+          <label class="field">
+            <span class="field-label">你的署名</span>
+            <input
+              type="text"
+              id="inputFrom"
+              name="from"
+              maxlength="20"
+              placeholder="例如：老张 / 你的铁子"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field-label">专属跨年祝福</span>
+            <textarea
+              id="inputMsg"
+              name="msg"
+              rows="3"
+              maxlength="180"
+              placeholder="写一句只对 TA 说的新年祝福..."
+            ></textarea>
+          </label>
+
+          <fieldset class="theme-fieldset">
+            <legend class="field-label">夜空配色</legend>
+            <div class="theme-options">
+              <label class="theme-chip">
+                <input type="radio" name="theme" value="gold" checked />
+                <span>✨ 星夜鎏金</span>
+              </label>
+              <label class="theme-chip">
+                <input type="radio" name="theme" value="crimson" />
+                <span>🏮 绯红灯火</span>
+              </label>
+              <label class="theme-chip">
+                <input type="radio" name="theme" value="aurora" />
+                <span>🌌 极光幻梦</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="share-output">
+            <label class="field-label" for="shareUrlInput">生成的专属链接</label>
+            <div class="share-row">
+              <input
+                type="url"
+                id="shareUrlInput"
+                class="share-url-input"
+                readonly
+                aria-label="专属分享链接"
+              />
+              <span class="copy-wrap">
+                <button
+                  type="button"
+                  class="copy-button"
+                  id="copyLinkBtn"
+                  command="--copy"
+                  commandfor="shareUrlInput"
+                >
+                  复制链接
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="dialog-actions">
+            <button type="submit" class="submit-btn">立即应用并预览</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <div class="toast-status" id="toastStatus" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
