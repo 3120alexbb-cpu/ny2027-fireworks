@@ -9,12 +9,12 @@
     <meta name="theme-color" content="#070b1a" />
     <meta
       name="description"
-      content="一封送给好朋友的 2027 跨年专属烟花信：点开拆信，看夜空用烟花写出你的名字。"
+      content="一封送给好朋友的 2027 跨年专属烟花信：点开拆信，看夜空与湖面倒影用烟花写出你的名字，抽 2027 上上签、放许愿孔明灯、保存专属纪念贺卡。"
     />
     <meta property="og:title" content="✨ 2027 跨年烟花信 · 致特别的你" />
     <meta
       property="og:description"
-      content="轻触拆信，为你点亮 2027 第一场专属烟花。"
+      content="轻触拆信，为你点亮 2027 专属夜空烟花，抽新年上上签并放飞许愿孔明灯。"
     />
     <meta property="og:type" content="website" />
     <title>2027 跨年烟花信</title>
@@ -24,7 +24,7 @@
     <canvas
       id="skyCanvas"
       class="sky-canvas"
-      aria-label="2027 跨年夜空与烟花动画画布"
+      aria-label="2027 跨年夜空、烟花与湖面倒影画布"
     ></canvas>
 
     <div class="ambient-glow" aria-hidden="true"></div>
@@ -32,8 +32,8 @@
     <header class="top-bar">
       <div class="countdown-pill" id="countdownPill" aria-live="off">
         <span class="pill-dot" aria-hidden="true"></span>
-        <span class="pill-label" id="countdownLabel">距离 2027</span>
-        <span class="pill-time" id="countdownTime">00:00:00</span>
+        <span class="pill-label" id="countdownLabel">2027 已开启</span>
+        <span class="pill-time" id="countdownTime">2027 新年快乐</span>
       </div>
 
       <div class="utility-controls">
@@ -41,8 +41,8 @@
           type="button"
           class="icon-btn"
           id="demoBtn"
-          title="模拟最后 10 秒跨年倒计时"
-          aria-label="模拟 10 秒跨年倒计时"
+          title="重温最后 10 秒跨年倒计时"
+          aria-label="重温 10 秒跨年倒计时"
         >
           <span aria-hidden="true">10s</span>
         </button>
@@ -76,12 +76,12 @@
             <span>2027</span>
           </div>
 
-          <p class="envelope-kicker">跨年专属来信</p>
+          <p class="envelope-kicker">跨年专属来信 · V2</p>
           <h1 class="envelope-heading" id="envelopeHeading">
             致 <span id="envelopeTo">亲爱的朋友</span>
           </h1>
           <p class="envelope-from">
-            来自 <span id="envelopeFrom">你的好朋友</span> 的一束零点烟花
+            来自 <span id="envelopeFrom">你的好朋友</span> 的一场 2027 专属烟花
           </p>
 
           <div class="envelope-seal-wrap">
@@ -92,7 +92,9 @@
             </button>
           </div>
 
-          <p class="envelope-hint">建议开启声音 · 点击夜空任意位置也能放烟花</p>
+          <p class="envelope-hint">
+            建议开启声音 · 点击或滑动夜空放烟花 · 可抽 2027 上上签
+          </p>
         </div>
       </section>
 
@@ -104,39 +106,67 @@
       >
         <div class="hero-banner" id="heroBanner">
           <p class="hero-sub" id="heroSub">为你点亮的 2027 夜空</p>
-          <h2 class="hero-title" id="heroTitle">新年快乐</h2>
+          <h2 class="hero-title" id="heroTitle">2027 新年快乐！</h2>
         </div>
 
-        <article class="letter-card" id="letterCard" aria-labelledby="letterTitle">
-          <div class="letter-header">
-            <span class="letter-badge">TO · <span id="letterTo">亲爱的朋友</span></span>
-            <button
-              type="button"
-              class="letter-minimize-btn"
-              id="hideLetterBtn"
-              aria-label="收起祝福信，专心看烟花"
-            >
-              收起
-            </button>
-          </div>
-          <h2 class="letter-title" id="letterTitle">2027，愿烟花与好运都奔向你</h2>
-          <p class="letter-body" id="letterBody"></p>
-          <footer class="letter-footer">
-            <span class="letter-date">2026.12.31 → 2027.01.01</span>
-            <span class="letter-sign">—— <span id="letterFrom">你的好朋友</span></span>
-          </footer>
-        </article>
+        <div class="letter-area">
+          <button
+            type="button"
+            class="expand-letter-pill"
+            id="expandLetterBtn"
+            hidden
+          >
+            💌 展开祝福信
+          </button>
+
+          <article class="letter-card" id="letterCard" aria-labelledby="letterTitle">
+            <div class="letter-header">
+              <span class="letter-badge">TO · <span id="letterTo">亲爱的朋友</span></span>
+              <button
+                type="button"
+                class="letter-minimize-btn"
+                id="hideLetterBtn"
+                aria-label="收起祝福信，专心看烟花"
+              >
+                收起
+              </button>
+            </div>
+            <h2 class="letter-title" id="letterTitle">2027，愿烟花与好运都奔向你</h2>
+            <p class="letter-body" id="letterBody"></p>
+            <div class="letter-fortune-chip" id="letterFortuneChip" hidden></div>
+            <footer class="letter-footer">
+              <span class="letter-date">2026.12.31 → 2027.01.01</span>
+              <span class="letter-sign">—— <span id="letterFrom">你的好朋友</span></span>
+            </footer>
+          </article>
+        </div>
       </section>
     </main>
 
     <nav class="action-dock" id="actionDock" aria-label="互动操作栏" hidden>
-      <button type="button" class="dock-btn dock-btn-primary" id="fireNameBtn">
-        <span aria-hidden="true">✨</span>
-        <span>再放名字烟花</span>
+      <button type="button" class="dock-btn dock-btn-primary" id="salvoBtn">
+        <span aria-hidden="true">🎆</span>
+        <span>烟花齐射</span>
       </button>
-      <button type="button" class="dock-btn" id="toggleLetterBtn">
-        <span aria-hidden="true">💌</span>
-        <span id="toggleLetterLabel">收起信纸</span>
+      <button
+        type="button"
+        class="dock-btn"
+        id="fortuneBtn"
+        command="show-modal"
+        commandfor="fortuneDialog"
+      >
+        <span aria-hidden="true">🎋</span>
+        <span>抽签许愿</span>
+      </button>
+      <button
+        type="button"
+        class="dock-btn"
+        id="posterBtn"
+        command="show-modal"
+        commandfor="posterDialog"
+      >
+        <span aria-hidden="true">📸</span>
+        <span>存贺卡</span>
       </button>
       <button
         type="button"
@@ -146,13 +176,117 @@
         commandfor="customizerDialog"
       >
         <span aria-hidden="true">🎁</span>
-        <span>定制 / 回赠</span>
+        <span>定制回赠</span>
       </button>
     </nav>
 
+    <!-- 2027 好运签 + 许愿孔明灯弹窗 -->
+    <dialog
+      id="fortuneDialog"
+      class="modal-dialog"
+      closedby="any"
+      aria-labelledby="fortuneDialogTitle"
+    >
+      <div class="dialog-sheet">
+        <div class="dialog-header">
+          <h1 class="dialog-title" id="fortuneDialogTitle">2027 好运签与许愿灯</h1>
+          <form method="dialog">
+            <button
+              type="submit"
+              class="dialog-close-btn"
+              value="close"
+              aria-label="关闭抽签与许愿窗口"
+            >
+              ✕
+            </button>
+          </form>
+        </div>
+
+        <section class="fortune-panel">
+          <div class="fortune-card" id="fortuneCard">
+            <span class="fortune-meta" id="fortuneMeta">2027 新年灵签 · 12 支专属好运</span>
+            <strong class="fortune-title" id="fortuneTitle">轻点下方抽取你的 2027 签</strong>
+            <p class="fortune-verse" id="fortuneVerse">
+              抽中后会立刻把你的开运签题用烟花写在夜空，并同步印进纪念贺卡里。
+            </p>
+            <span class="fortune-tag" id="fortuneTag" hidden></span>
+          </div>
+
+          <button type="button" class="submit-btn" id="drawFortuneBtn" autofocus>
+            🎋 摇一摇 · 抽取 2027 好运签
+          </button>
+        </section>
+
+        <hr class="sheet-divider" />
+
+        <form class="lantern-form" id="lanternForm">
+          <label class="field">
+            <span class="field-label">🏮 放一盏 2027 许愿孔明灯（会飘上夜空）</span>
+            <div class="lantern-row">
+              <input
+                type="text"
+                id="lanternInput"
+                maxlength="26"
+                placeholder="写一个 2027 心愿，如：平安暴富、去海边"
+              />
+              <button type="submit" class="secondary-btn">放飞</button>
+            </div>
+          </label>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- 9:16 专属纪念贺卡保存弹窗 -->
+    <dialog
+      id="posterDialog"
+      class="modal-dialog"
+      closedby="any"
+      aria-labelledby="posterDialogTitle"
+    >
+      <div class="dialog-sheet">
+        <div class="dialog-header">
+          <h1 class="dialog-title" id="posterDialogTitle">2027 专属纪念贺卡</h1>
+          <form method="dialog">
+            <button
+              type="submit"
+              class="dialog-close-btn"
+              value="close"
+              aria-label="关闭贺卡预览"
+            >
+              ✕
+            </button>
+          </form>
+        </div>
+
+        <p class="dialog-subtitle">
+          微信内可<strong>长按下方图片</strong>直接保存到相册发朋友圈，或点按钮下载高清原图。
+        </p>
+
+        <div class="poster-frame">
+          <img
+            id="posterImage"
+            class="poster-image"
+            alt="2027 跨年专属纪念贺卡预览图"
+          />
+        </div>
+
+        <div class="dialog-actions">
+          <a
+            id="downloadPosterLink"
+            class="submit-btn download-link-btn"
+            download="2027-new-year-card.png"
+            href="#"
+          >
+            ⬇ 保存高清纪念贺卡（PNG）
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 定制分享链接弹窗 -->
     <dialog
       id="customizerDialog"
-      class="customizer-dialog"
+      class="modal-dialog"
       closedby="any"
       aria-labelledby="customizerTitle"
     >
@@ -172,12 +306,14 @@
         </div>
 
         <p class="dialog-subtitle">
-          填好名字和祝福，复制链接直接发微信或朋友圈，朋友点开就能看到专属烟花。
+          选个关系预设或自由改字，复制链接发给好朋友，TA 点开就能看到专属烟花。
         </p>
+
+        <div class="preset-bar" id="presetBar" role="group" aria-label="快捷祝福预设"></div>
 
         <form class="customizer-form" id="customizerForm">
           <label class="field">
-            <span class="field-label">送给谁（会用烟花写在夜空）</span>
+            <span class="field-label">送给谁（会用星尘烟花写在夜空）</span>
             <input
               type="text"
               id="inputTo"
@@ -215,15 +351,19 @@
             <div class="theme-options">
               <label class="theme-chip">
                 <input type="radio" name="theme" value="gold" checked />
-                <span>✨ 星夜鎏金</span>
+                <span>✨ 鎏金</span>
               </label>
               <label class="theme-chip">
                 <input type="radio" name="theme" value="crimson" />
-                <span>🏮 绯红灯火</span>
+                <span>🏮 绯红</span>
               </label>
               <label class="theme-chip">
                 <input type="radio" name="theme" value="aurora" />
-                <span>🌌 极光幻梦</span>
+                <span>🌌 极光</span>
+              </label>
+              <label class="theme-chip">
+                <input type="radio" name="theme" value="sakura" />
+                <span>🌸 樱粉</span>
               </label>
             </div>
           </fieldset>

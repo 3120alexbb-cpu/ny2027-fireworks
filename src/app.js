@@ -1,11 +1,15 @@
 import {
+  MESSAGE_PRESETS,
   TARGET_NEW_YEAR_MS,
   buildShareUrl,
   computeCountdownState,
+  drawFortune,
   parseWishFromLocation,
+  sanitizeField,
 } from './config.js';
 import { SoundEngine } from './audio.js';
 import { FireworksEngine } from './fireworks.js';
+import { renderMemorialPoster } from './poster.js';
 
 const els = {
   body: document.body,
@@ -29,13 +33,27 @@ const els = {
   letterTo: document.getElementById('letterTo'),
   letterFrom: document.getElementById('letterFrom'),
   letterBody: document.getElementById('letterBody'),
+  letterFortuneChip: document.getElementById('letterFortuneChip'),
   hideLetterBtn: document.getElementById('hideLetterBtn'),
+  expandLetterBtn: document.getElementById('expandLetterBtn'),
   actionDock: document.getElementById('actionDock'),
-  fireNameBtn: document.getElementById('fireNameBtn'),
-  toggleLetterBtn: document.getElementById('toggleLetterBtn'),
-  toggleLetterLabel: document.getElementById('toggleLetterLabel'),
+  salvoBtn: document.getElementById('salvoBtn'),
+  fortuneBtn: document.getElementById('fortuneBtn'),
+  fortuneDialog: document.getElementById('fortuneDialog'),
+  fortuneMeta: document.getElementById('fortuneMeta'),
+  fortuneTitle: document.getElementById('fortuneTitle'),
+  fortuneVerse: document.getElementById('fortuneVerse'),
+  fortuneTag: document.getElementById('fortuneTag'),
+  drawFortuneBtn: document.getElementById('drawFortuneBtn'),
+  lanternForm: document.getElementById('lanternForm'),
+  lanternInput: document.getElementById('lanternInput'),
+  posterBtn: document.getElementById('posterBtn'),
+  posterDialog: document.getElementById('posterDialog'),
+  posterImage: document.getElementById('posterImage'),
+  downloadPosterLink: document.getElementById('downloadPosterLink'),
   customizeBtn: document.getElementById('customizeBtn'),
   customizerDialog: document.getElementById('customizerDialog'),
+  presetBar: document.getElementById('presetBar'),
   customizerForm: document.getElementById('customizerForm'),
   inputTo: document.getElementById('inputTo'),
   inputFrom: document.getElementById('inputFrom'),
@@ -46,6 +64,7 @@ const els = {
 
 const sound = new SoundEngine();
 const fireworks = new FireworksEngine(els.canvas, sound);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let wish = parseWishFromLocation(window.location.search, window.location.hash);
 let targetMs =
@@ -53,10 +72,14 @@ let targetMs =
     ? Date.now() + wish.demoSeconds * 1000
     : TARGET_NEW_YEAR_MS;
 let isOpened = false;
-let letterCollapsed = false;
 let lastCountdownSecond = null;
 let midnightTriggered = false;
 let toastTimer = 0;
+let typewriterTimer = 0;
+let currentFortune = null;
+let lastLanternWish = '';
+let draggingSky = false;
+let lastDragLaunchMs = 0;
 
 function showToast(text) {
   clearTimeout(toastTimer);
@@ -67,7 +90,25 @@ function showToast(text) {
   }, 2200);
 }
 
-function applyWish(nextWish) {
+function renderLetterText(fullText, animate = false) {
+  clearInterval(typewriterTimer);
+  if (!animate || reducedMotion) {
+    els.letterBody.textContent = fullText;
+    return;
+  }
+  const chars = Array.from(fullText);
+  let idx = 0;
+  els.letterBody.textContent = '';
+  typewriterTimer = window.setInterval(() => {
+    idx += 2;
+    els.letterBody.textContent = chars.slice(0, idx).join('');
+    if (idx >= chars.length) {
+      clearInterval(typewriterTimer);
+    }
+  }, 38);
+}
+
+function applyWish(nextWish, { animateLetter = false } = {}) {
   wish = nextWish;
   els.body.dataset.theme = wish.theme;
   fireworks.setTheme(wish.theme);
@@ -77,8 +118,8 @@ function applyWish(nextWish) {
   els.envelopeFrom.textContent = wish.from;
   els.letterTo.textContent = wish.to;
   els.letterFrom.textContent = wish.from;
-  els.letterBody.textContent = wish.msg;
   els.heroSub.textContent = `致 ${wish.to} 的 2027 夜空`;
+  renderLetterText(wish.msg, animateLetter);
 
   syncCustomizerInputs();
 }
@@ -109,9 +150,9 @@ function updateShareUrlPreview() {
 }
 
 function setLetterCollapsed(collapsed) {
-  letterCollapsed = Boolean(collapsed);
-  els.letterCard.classList.toggle('is-collapsed', letterCollapsed);
-  els.toggleLetterLabel.textContent = letterCollapsed ? '展开信纸' : '收起信纸';
+  const next = Boolean(collapsed);
+  els.letterCard.classList.toggle('is-collapsed', next);
+  els.expandLetterBtn.hidden = !next;
 }
 
 function openEnvelope() {
@@ -123,6 +164,7 @@ function openEnvelope() {
   els.body.dataset.stage = 'open';
   els.celebrationView.hidden = false;
   els.actionDock.hidden = false;
+  renderLetterText(wish.msg, true);
 
   const hideEnvelope = () => {
     els.envelopeView.hidden = true;
@@ -133,19 +175,19 @@ function openEnvelope() {
     window.setTimeout(hideEnvelope, 460);
   }
 
-  fireworks.launchTextFirework(wish.to, { yRatio: 0.27 });
+  fireworks.launchGrandSalvo(wish.to);
   window.setTimeout(() => {
-    fireworks.launchTextFirework('2027', { yRatio: 0.2 });
-  }, 900);
+    if (!fireworks.paused) fireworks.launchTextFirework('2027', { yRatio: 0.21 });
+  }, 1150);
 }
 
 function updateCountdown() {
   const state = computeCountdownState(Date.now(), targetMs);
+  els.countdownLabel.textContent = state.label;
   els.countdownTime.textContent = state.formatted;
   els.countdownPill.classList.toggle('is-final', state.phase !== 'counting');
 
   if (state.phase === 'celebrating') {
-    els.countdownLabel.textContent = '已抵达';
     els.heroTitle.textContent = '2027 新年快乐！';
     fireworks.setCelebrating(true);
     if (!midnightTriggered) {
@@ -158,7 +200,6 @@ function updateCountdown() {
     return;
   }
 
-  els.countdownLabel.textContent = state.phase === 'final10' ? '零点倒数' : '距离 2027';
   els.heroTitle.textContent =
     state.phase === 'final10' ? `倒数 ${state.totalSeconds} 秒` : '一起等待 2027 零点';
 
@@ -169,7 +210,7 @@ function updateCountdown() {
   ) {
     lastCountdownSecond = state.totalSeconds;
     fireworks.launchTextFirework(String(state.totalSeconds), {
-      yRatio: 0.24,
+      yRatio: 0.25,
       accentColor: '#ffe7a8',
     });
   }
@@ -183,7 +224,57 @@ function startDemoCountdown() {
   lastCountdownSecond = null;
   fireworks.setCelebrating(false);
   updateCountdown();
-  showToast('已开启 10 秒跨年倒计时预览');
+  showToast('已开启 10 秒跨年倒计时重温');
+}
+
+function handleDrawFortune() {
+  sound.unlock();
+  sound.playChime('fortune');
+  currentFortune = drawFortune(Math.random, currentFortune?.no || '');
+  els.fortuneMeta.textContent = `${currentFortune.no} · ${currentFortune.rank}`;
+  els.fortuneTitle.textContent = currentFortune.title;
+  els.fortuneVerse.textContent = currentFortune.verse;
+  els.fortuneTag.textContent = currentFortune.tag;
+  els.fortuneTag.hidden = false;
+
+  els.letterFortuneChip.textContent = `🎋 2027 好运签：${currentFortune.title}（${currentFortune.rank}）`;
+  els.letterFortuneChip.hidden = false;
+
+  fireworks.launchTextFirework(currentFortune.title, { yRatio: 0.26 });
+  showToast(`抽中 ${currentFortune.rank} · ${currentFortune.title}`);
+}
+
+function refreshPosterModal() {
+  const dataUrl = renderMemorialPoster({
+    wish,
+    fortune: currentFortune,
+    lanternWish: lastLanternWish,
+  });
+  if (!dataUrl) return;
+  els.posterImage.src = dataUrl;
+  els.downloadPosterLink.href = dataUrl;
+  els.downloadPosterLink.download = `2027-烟花贺卡-${wish.to}.png`;
+}
+
+function initPresetButtons() {
+  for (const preset of MESSAGE_PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-btn';
+    btn.textContent = preset.label;
+    btn.addEventListener('click', () => {
+      els.inputMsg.value = preset.msg;
+      const radio = els.customizerForm.querySelector(
+        `input[name="theme"][value="${preset.theme}"]`,
+      );
+      if (radio) radio.checked = true;
+      for (const sibling of els.presetBar.querySelectorAll('.preset-btn')) {
+        sibling.classList.toggle('is-active', sibling === btn);
+      }
+      updateShareUrlPreview();
+    });
+    els.presetBar.append(btn);
+  }
 }
 
 // Copy button with Invoker Command + Clipboard + safe fallback
@@ -257,6 +348,11 @@ if ('CommandEvent' in window) {
     (event) => {
       if (event.command === '--copy') {
         copyTarget(event.source, event.target);
+      } else if (
+        event.command === 'show-modal' &&
+        event.target === els.posterDialog
+      ) {
+        refreshPosterModal();
       }
     },
     true,
@@ -273,6 +369,7 @@ if ('CommandEvent' in window) {
     const modalBtn = event.target.closest('button[command="show-modal"]');
     if (modalBtn) {
       const dialog = document.getElementById(modalBtn.getAttribute('commandfor'));
+      if (dialog === els.posterDialog) refreshPosterModal();
       if (dialog && typeof dialog.showModal === 'function') {
         dialog.showModal();
       }
@@ -291,35 +388,87 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
       e.clientY > r.bottom
     );
   };
-  let pressedOutside = false;
-  els.customizerDialog.addEventListener('pointerdown', (e) => {
-    pressedOutside = outside(e, els.customizerDialog);
-  });
-  els.customizerDialog.addEventListener('pointerup', (e) => {
-    if (pressedOutside && outside(e, els.customizerDialog)) {
-      els.customizerDialog.close();
-    }
+  for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = outside(e, dialog);
+    });
+    dialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e, dialog)) dialog.close();
+    });
+  }
+}
+
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('close', () => {
+    dialog.returnValue = '';
   });
 }
 
 els.openBtn.addEventListener('click', openEnvelope);
 
+// Click or drag across night sky to launch fireworks
 els.canvas.addEventListener('pointerdown', (e) => {
   if (!isOpened) return;
+  draggingSky = true;
   sound.unlock();
   fireworks.launchRandom(e.clientX, e.clientY);
+  lastDragLaunchMs = performance.now();
 });
 
-els.fireNameBtn.addEventListener('click', () => {
+els.canvas.addEventListener('pointermove', (e) => {
+  if (!draggingSky || !isOpened) return;
+  const now = performance.now();
+  if (now - lastDragLaunchMs >= 170) {
+    lastDragLaunchMs = now;
+    fireworks.launchRandom(e.clientX, e.clientY);
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  draggingSky = false;
+});
+window.addEventListener('pointercancel', () => {
+  draggingSky = false;
+});
+
+els.letterBody.addEventListener('click', () => {
+  renderLetterText(wish.msg, false);
+});
+
+els.salvoBtn.addEventListener('click', () => {
   sound.unlock();
-  fireworks.launchTextFirework(wish.to, { yRatio: 0.28 });
-  showToast(`已为 ${wish.to} 点燃专属烟花`);
+  fireworks.launchGrandSalvo(wish.to);
+  showToast(`已为 ${wish.to} 点燃盛大烟花齐射`);
+});
+
+els.drawFortuneBtn.addEventListener('click', handleDrawFortune);
+
+els.lanternForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const wishText = sanitizeField(els.lanternInput.value, 'lantern', '');
+  if (!wishText) {
+    showToast('先写下你的 2027 心愿吧');
+    return;
+  }
+  sound.unlock();
+  lastLanternWish = wishText;
+  fireworks.spawnLantern(wishText, wish.to);
+  els.lanternInput.value = '';
+  els.fortuneDialog.close('lantern');
+  showToast(`孔明灯「${wishText}」已升空`);
+});
+
+els.posterBtn.addEventListener('click', () => {
+  refreshPosterModal();
+});
+
+els.customizeBtn.addEventListener('click', () => {
+  syncCustomizerInputs();
 });
 
 els.hideLetterBtn.addEventListener('click', () => setLetterCollapsed(true));
-els.toggleLetterBtn.addEventListener('click', () =>
-  setLetterCollapsed(!letterCollapsed),
-);
+els.expandLetterBtn.addEventListener('click', () => setLetterCollapsed(false));
 
 els.demoBtn.addEventListener('click', startDemoCountdown);
 
@@ -348,15 +497,11 @@ els.customizerForm.addEventListener('submit', (event) => {
   const nextUrl = buildShareUrl(window.location.href, readCustomizerDraft());
   window.history.replaceState(null, '', nextUrl);
   const parsed = parseWishFromLocation(window.location.search, window.location.hash);
-  applyWish(parsed);
+  applyWish(parsed, { animateLetter: true });
   els.customizerDialog.close('apply');
   if (!isOpened) openEnvelope();
-  else fireworks.launchTextFirework(wish.to, { yRatio: 0.27 });
-  showToast('已更新祝福，点「定制」可复制链接');
-});
-
-els.customizerDialog.addEventListener('close', () => {
-  els.customizerDialog.returnValue = '';
+  else fireworks.launchGrandSalvo(wish.to);
+  showToast('已更新祝福，点「定制回赠」可复制链接');
 });
 
 window.addEventListener('resize', () => fireworks.resize());
@@ -368,6 +513,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+initPresetButtons();
 applyWish(wish);
 fireworks.start();
 updateCountdown();

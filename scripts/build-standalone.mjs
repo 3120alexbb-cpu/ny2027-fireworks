@@ -14,6 +14,7 @@ const bundledJs = [
   stripEsm(read('src/config.js')),
   stripEsm(read('src/audio.js')),
   stripEsm(read('src/fireworks.js')),
+  stripEsm(read('src/poster.js')),
   stripEsm(read('src/app.js')),
 ].join('\n\n');
 
